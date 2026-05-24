@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PKG21FFBDT"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-PKG21FFBDT');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vehicle Collision Dynamics — Neural Network Prediction Demo</title>
+<style>
+:root{--bg:#f8fafc;--panel:#ffffff;--border:#e2e8f0;--accent:#3b82f6;--accent2:#0891b2;
+--text:#1e293b;--text2:#64748b;--danger:#ef4444;--success:#059669;--warn:#d97706}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh}
+#app{display:flex;height:100vh}
+#sidebar{width:390px;min-width:390px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+#viewport{flex:1;position:relative}
+#three-canvas{width:100%;height:100%;display:block}
+.sidebar-header{padding:20px 24px 16px;border-bottom:1px solid var(--border)}
+.sidebar-header h1{font-size:16px;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px}
+.sidebar-header p{font-size:12px;color:var(--text2);line-height:1.4}
+.section{padding:14px 24px;border-bottom:1px solid var(--border)}
+.section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text2);margin-bottom:10px}
+.slider-group{margin-bottom:12px}
+.slider-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.slider-sublabel{font-size:10px;color:var(--text2);margin-bottom:3px}
+.slider-label span:last-child{font-family:'SF Mono',monospace;color:var(--accent);font-size:12px}
+input[type="range"]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:var(--border);outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+select{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:13px;width:100%;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff;width:100%}
+.btn-primary:hover{background:#2563eb}
+.btn-primary:disabled{background:var(--border);color:var(--text2);cursor:not-allowed}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:5px}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--border)}
+.btn-ghost.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-cyan.active{background:#06b6d4;border-color:#06b6d4;color:#fff}
+.btn-amber.active{background:#f59e0b;border-color:#f59e0b;color:#fff}
+.btn-green.active{background:#10b981;border-color:#10b981;color:#fff}
+.btn-red.active{background:#ef4444;border-color:#ef4444;color:#fff}
+.anim-controls{display:flex;align-items:center;gap:8px;margin-top:10px}
+.anim-controls input[type="range"]{flex:1}
+.timestep-label{font-family:monospace;font-size:13px;min-width:60px;text-align:right;color:var(--accent2)}
+.speed-group{display:flex;align-items:center;gap:8px;margin-top:8px}
+.speed-group label{font-size:12px;color:var(--text2)}
+.speed-group select{width:auto;padding:3px 6px;font-size:12px;background:#fff}
+#status{padding:12px 24px;font-size:12px;color:var(--text2);border-top:1px solid var(--border);margin-top:auto;line-height:1.5}
+#status .hl{color:var(--success);font-weight:600}
+#loading-overlay{position:absolute;inset:0;background:rgba(248,250,252,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;transition:opacity .3s}
+#loading-overlay.hidden{opacity:0;pointer-events:none}
+.spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{margin-top:16px;font-size:14px;color:var(--text2)}
+.toggle-group{display:flex;gap:5px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:5px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+#hud{position:absolute;top:16px;left:16px;font-size:12px;color:#475569;font-family:monospace;line-height:1.6;pointer-events:none;
+background:rgba(255,255,255,0.85);padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0}
+#hud .v{color:#0891b2;font-weight:600}
+/* Preset tabs & cards */
+.preset-tabs{display:flex;gap:4px;margin-bottom:10px}
+.preset-tab{flex:1;padding:6px 0;border:1px solid var(--border);border-radius:6px;
+background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.preset-tab:hover{background:var(--border)}
+.preset-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.preset-panel{display:none}.preset-panel.active{display:block}
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:180px;overflow-y:auto;padding-right:4px}
+.preset-grid::-webkit-scrollbar{width:4px}
+.preset-grid::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.preset-card{padding:8px 10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;
+transition:all .15s;font-size:11px;line-height:1.5;background:#fff}
+.preset-card:hover{border-color:var(--accent);background:#f0f7ff}
+.preset-card.selected{border-color:var(--accent);background:#eff6ff;box-shadow:0 0 0 2px rgba(59,130,246,0.2)}
+.preset-card .card-id{font-weight:700;font-size:12px;color:var(--accent);margin-bottom:2px}
+.preset-card .card-params{color:var(--text2);font-family:monospace;font-size:10px}
+
+#colorbar{position:absolute;bottom:24px;right:24px;width:240px;pointer-events:none;
+background:rgba(255,255,255,0.9);padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0}
+#colorbar .bar{height:12px;border-radius:4px}
+#colorbar .labels{display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-top:2px;font-family:monospace}
+#colorbar .title{font-size:11px;color:#475569;margin-bottom:2px;font-weight:600}
+#colorbar.hidden{display:none}
+
+/* Mobile responsive */
+@media(max-width:768px){
+  #app{flex-direction:column-reverse}
+  #sidebar{width:100%;min-width:unset;max-height:45vh;border-right:none;border-top:1px solid var(--border)}
+  #viewport{height:55vh}
+  .sidebar-header{padding:12px 16px 8px}
+  .sidebar-header h1{font-size:14px}
+  .section{padding:10px 16px}
+  .preset-grid{max-height:120px}
+  #hud{font-size:10px;padding:6px 8px;top:8px;left:8px}
+  #colorbar{width:180px;bottom:12px;right:12px;padding:6px 8px}
+  .anim-controls{gap:4px}
+  .timestep-label{min-width:50px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="sidebar">
+  <div class="sidebar-header">
+    <h1>Vehicle Collision Dynamics</h1>
+    <p>RigidNet + DeformNet Two-Stage Hierarchical Framework<br>Neural Network Real-Time Prediction Demo</p>
+  </div>
+
+  <!-- Scenario Selection -->
+  <div class="section">
+    <div class="section-title">Collision Scenario</div>
+    <div class="preset-tabs">
+      <button class="preset-tab active" data-tab="train" onclick="switchTab('train')">Training (20)</button>
+      <button class="preset-tab" data-tab="val" onclick="switchTab('val')">Validation (8)</button>
+    </div>
+    <div id="preset-train" class="preset-panel active">
+      <div class="preset-grid" id="train-grid"></div>
+    </div>
+    <div id="preset-val" class="preset-panel">
+      <div class="preset-grid" id="val-grid"></div>
+    </div>
+    <input type="hidden" id="scenario-select" value="">
+    <!-- Hidden inputs to hold selected conditions -->
+    <input type="hidden" id="c1" value="0.5">
+    <input type="hidden" id="c2" value="0.5">
+    <input type="hidden" id="c3" value="0.5">
+    <input type="hidden" id="c4" value="0.5">
+    <button id="btn-predict" class="btn btn-primary" style="display:none"></button>
+  </div>
+
+  <!-- Animation -->
+  <div class="section">
+    <div class="section-title">Animation</div>
+    <div class="anim-controls">
+      <button id="btn-play" class="btn btn-sm btn-ghost" title="Space">
+        <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21"/></svg>
+        <svg id="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      </button>
+      <button id="btn-reset" class="btn btn-sm btn-ghost" title="Reset">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      </button>
+      <input type="range" id="timestep-slider" min="0" max="99" value="0" step="1">
+      <span class="timestep-label" id="timestep-display">0.004 s</span>
+    </div>
+    <div class="speed-group">
+      <label>Speed:</label>
+      <select id="speed-select"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+      <label style="margin-left:auto">Loop:</label><input type="checkbox" id="loop-toggle" checked>
+    </div>
+  </div>
+
+  <!-- Display Mode -->
+  <div class="section">
+    <div class="section-title">Display Mode (1/2/3)</div>
+    <div class="toggle-group" style="margin-bottom:10px">
+      <button class="btn btn-sm btn-ghost btn-cyan" id="toggle-rigid" onclick="setMode('rigid')">RigidNet</button>
+      <button class="btn btn-sm btn-ghost btn-amber" id="toggle-deform" onclick="setMode('deform')">DeformationNet</button>
+      <button class="btn btn-sm btn-ghost btn-green active" id="toggle-combined" onclick="setMode('combined')">Combined</button>
+    </div>
+
+    <div class="section-title" style="margin-top:8px">Color Field</div>
+    <div class="toggle-group" style="margin-bottom:10px">
+      <button class="btn btn-sm btn-ghost active" id="toggle-deform-field" onclick="setField('deform')">Deform Field</button>
+      <button class="btn btn-sm btn-ghost btn-red" id="toggle-error-field" onclick="setField('error')">Error Field</button>
+      <button class="btn btn-sm btn-ghost" id="toggle-no-field" onclick="setField('none')">None</button>
+    </div>
+
+    <div class="section-title" style="margin-top:8px">View</div>
+    <div class="toggle-group">
+      <button class="btn btn-sm btn-ghost active" id="toggle-wall" onclick="toggleWall()">Wall</button>
+      <button class="btn btn-sm btn-ghost" id="toggle-wireframe" onclick="toggleWireframe()">Wireframe</button>
+    </div>
+    <div class="slider-group" style="margin-top:10px">
+      <div class="slider-label"><span>Wall Opacity</span><span id="wall-opacity-val">0.60</span></div>
+      <input type="range" id="wall-opacity" min="0.05" max="1" step="0.05" value="0.60">
+    </div>
+  </div>
+
+  <div id="status">Select a collision scenario and click <b>Run Prediction</b>.</div>
+</div>
+
+<div id="viewport">
+  <canvas id="three-canvas"></canvas>
+  <div id="loading-overlay" class="hidden"><div class="spinner"></div><div class="loading-text" id="loading-text">Loading...</div></div>
+  <div id="hud"></div>
+  <div id="colorbar" class="hidden">
+    <div class="title" id="cb-title">Deformation Magnitude</div>
+    <div class="bar" id="cb-bar"></div>
+    <div class="labels"><span>0.000</span><span id="cb-mid">—</span><span id="cb-max">—</span></div>
+  </div>
+</div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ── State ──
+let scene, camera, renderer, controls;
+let vehicleMesh, vehicleWireframe, wallMesh;
+let meshData = null;            // {vertices, faces, node_to_stl}
+let predictionData = null;      // {rigidFlat, deformFlat, combinedFlat, T, V, conditions}
+// GT data no longer loaded in frontend - error computed server-side
+let scenarios = {};
+let currentFrame = 0, isPlaying = false, animSpeed = 1, loopAnim = true, lastFrameTime = 0;
+let showWall = true, showWireframe = false;
+let displayMode = 'combined';   // rigid | deform | combined
+let fieldMode = 'deform';       // deform | error | none
+
+const COND = {
+  c1:{min:40,max:80,fmt:v=>v.toFixed(1)+' km/h'},
+  c2:{min:0,max:45,fmt:v=>v.toFixed(1)+'°'},
+  c3:{min:5,max:100,fmt:v=>v.toFixed(1)+'%'},
+  c4:{min:0.1,max:2.0,fmt:v=>v.toFixed(2)+' m'},
+};
+const n2p = (id,n) => COND[id].min + n*(COND[id].max-COND[id].min);
+
+// ── Static-host helper: GitHub Pages serves .gz as raw bytes with no
+// Content-Encoding header, so we decompress in the browser. ──
+async function fetchGz(url){
+  const r=await fetch(url);
+  if(!r.ok) throw new Error(`fetch ${url}: ${r.status}`);
+  const stream=r.body.pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).arrayBuffer();
+}
+
+// ── Init ──
+function init(){
+  const canvas=document.getElementById('three-canvas');
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(canvas.clientWidth,canvas.clientHeight);
+  renderer.setClearColor(0xf0f4f8);
+  renderer.shadowMap.enabled=true;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.4;
+
+  scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0xf0f4f8,30,60);
+  camera=new THREE.PerspectiveCamera(45,canvas.clientWidth/canvas.clientHeight,0.1,100);
+  camera.position.set(8,5,6);
+  controls=new OrbitControls(camera,canvas);
+  controls.enableDamping=true;controls.dampingFactor=0.08;
+  controls.target.set(1.5,0.8,0);controls.update();
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.7));
+  const dl=new THREE.DirectionalLight(0xffffff,1.0);dl.position.set(5,10,7);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);scene.add(dl);
+  scene.add(new THREE.DirectionalLight(0x8899bb,0.4).translateX(-5).translateY(3).translateZ(-5));
+  scene.add(new THREE.DirectionalLight(0xffeedd,0.3).translateY(-2).translateZ(5));
+
+  const grid=new THREE.GridHelper(20,40,0xd1d5db,0xe5e7eb);grid.position.y=-0.01;scene.add(grid);
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.ShadowMaterial({opacity:0.15}));
+  gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;scene.add(gnd);
+  scene.add(new THREE.AxesHelper(1.5));
+
+  addEventListener('resize',onResize);onResize();
+  animate();
+}
+
+function onResize(){
+  const vp=document.getElementById('viewport');
+  camera.aspect=vp.clientWidth/vp.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(vp.clientWidth,vp.clientHeight);
+}
+
+// ── Mesh ──
+async function loadMesh(){
+  showLoading('Loading mesh...');
+  const buf=await fetchGz('data/mesh.bin.gz');
+  const hdr=new DataView(buf,0,12);
+  const V=hdr.getUint32(0,true),F=hdr.getUint32(4,true),N=hdr.getUint32(8,true);
+  const verts=new Float32Array(buf,12,V*3);
+  const faces=new Int32Array(buf,12+V*12,F*3);
+  const nodeMap=new Int32Array(buf,12+V*12+F*12,N);
+  // Rebuild arrays in JS-friendly format
+  const vertices=[];for(let i=0;i<V;i++)vertices.push([verts[i*3],verts[i*3+1],verts[i*3+2]]);
+  const faceArr=[];for(let i=0;i<F;i++)faceArr.push([faces[i*3],faces[i*3+1],faces[i*3+2]]);
+  meshData={vertices,faces:faceArr,num_vertices:V,num_faces:F,node_to_stl:Array.from(nodeMap)};
+  createVehicle(meshData.vertices,meshData.faces);
+  hideLoading();
+}
+
+function createVehicle(vertices,faces){
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(faces.length*9);
+  const col=new Float32Array(faces.length*9);
+  const bc=new THREE.Color(0x10b981);
+  for(let i=0;i<faces.length;i++)for(let j=0;j<3;j++){
+    const vi=faces[i][j],idx=i*9+j*3;
+    pos[idx]=vertices[vi][0];pos[idx+1]=vertices[vi][2];pos[idx+2]=vertices[vi][1];
+    col[idx]=bc.r;col[idx+1]=bc.g;col[idx+2]=bc.b;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  geo.computeVertexNormals();
+
+  if(vehicleMesh)scene.remove(vehicleMesh);
+  vehicleMesh=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({
+    vertexColors:true,metalness:0.3,roughness:0.5,clearcoat:0.3,side:THREE.DoubleSide
+  }));
+  vehicleMesh.castShadow=true;scene.add(vehicleMesh);
+
+  if(vehicleWireframe)scene.remove(vehicleWireframe);
+  vehicleWireframe=new THREE.Mesh(geo.clone(),new THREE.MeshBasicMaterial({
+    color:0x94a3b8,wireframe:true,transparent:true,opacity:0.12
+  }));
+  vehicleWireframe.visible=showWireframe;scene.add(vehicleWireframe);
+}
+
+// ── Wall ──
+// Vehicle bounds in DATA coords: x=[-2.34,2.34], y=[-1.15,1.12], z=[0,1.58]
+// Three.js swaps y↔z:            x=same,         z=y_data,        y=z_data
+const VEH_FRONT_X = 2.34;
+const VEH_Y_MIN = -1.15, VEH_Y_MAX = 1.12;  // data y = three.js z
+const VEH_WIDTH = VEH_Y_MAX - VEH_Y_MIN;     // ≈2.27
+
+function makeWallMaterial(){
+  return new THREE.MeshPhysicalMaterial({
+    color:0x78909c, metalness:0.3, roughness:0.7,
+    transparent:true, opacity:parseFloat(document.getElementById('wall-opacity').value),
+    side:THREE.DoubleSide,
+  });
+}
+
+function createWallFromParams(params){
+  // params from backend: {centroid:[x,y,z_data], angle_deg, length, thickness, height}
+  if(wallMesh){scene.remove(wallMesh);wallMesh=null;}
+  const thick=Math.max(0.08, params.thickness);
+  // Box: length along local-X, height along local-Y, thickness along local-Z
+  const geo=new THREE.BoxGeometry(params.length, params.height, thick);
+  wallMesh=new THREE.Mesh(geo, makeWallMaterial());
+
+  // Data→Three.js: swap y↔z
+  const cx=params.centroid[0], cy_data=params.centroid[1], cz_data=params.centroid[2];
+  wallMesh.position.set(cx, cz_data, cy_data);
+
+  // Wall direction in data XY plane = (90° + angle) from x-axis
+  // In Three.js, rotation around Y (up) maps data-XY rotation
+  // Negate because Three.js Y-rotation is opposite to data XY rotation (z-swap)
+  const wallAngleRad = -(90 + params.angle_deg) * Math.PI / 180;
+  wallMesh.rotation.set(0, wallAngleRad, 0);
+
+  wallMesh.castShadow=true;wallMesh.receiveShadow=true;
+  wallMesh.visible=showWall;
+  scene.add(wallMesh);
+}
+
+function createDefaultWall(angle_deg, offset_frac, distance_m){
+  // Wall: 5m long, 3.5m high, 2m thick (matches real barrier data)
+  // cx = 3.61 (fixed, derived from all 20 training barriers)
+  // cy = VEH_Y_MAX + wallYProj/2 - offset * VEH_WIDTH
+  //   where wallYProj = L*cos(θ) + T*sin(θ)
+  if(wallMesh){scene.remove(wallMesh);wallMesh=null;}
+  const wallLen=5.0, wallH=3.5, wallT=2.0;
+  const geo=new THREE.BoxGeometry(wallLen, wallH, wallT);
+  wallMesh=new THREE.Mesh(geo, makeWallMaterial());
+
+  const angleRad = angle_deg * Math.PI / 180;
+
+  // Rotation: wall direction = 90° + θ in data XY → -(90°+θ) in Three.js Y-rotation
+  wallMesh.rotation.set(0, -(90 + angle_deg) * Math.PI / 180, 0);
+
+  // Position in data coords
+  const cx = 3.61;
+  const wallYProj = wallLen * Math.cos(angleRad) + wallT * Math.sin(angleRad);
+  const cy = VEH_Y_MAX + wallYProj / 2 - offset_frac * VEH_WIDTH;
+
+  // Data (x, y, z_up) → Three.js (x, y_up, z)
+  wallMesh.position.set(cx, wallH / 2, cy);
+  wallMesh.castShadow=true;wallMesh.receiveShadow=true;
+  wallMesh.visible=showWall;
+  scene.add(wallMesh);
+}
+
+// ── Scenarios ──
+async function loadScenarios(){
+  const r=await fetch('data/scenarios.json');
+  scenarios=await r.json();
+  const trainGrid=document.getElementById('train-grid');
+  const valGrid=document.getElementById('val-grid');
+
+  // Sort by example_id numerically
+  const sorted=Object.entries(scenarios).sort((a,b)=>{
+    if(a[1].type!==b[1].type) return a[1].type==='train'?-1:1;
+    return parseInt(a[1].example_id)-parseInt(b[1].example_id);
+  });
+
+  for(const[sid,s]of sorted){
+    const card=document.createElement('div');
+    card.className='preset-card';
+    card.dataset.sid=sid;
+    card.innerHTML=`<div class="card-id">#${s.example_id}</div>`+
+      `<div class="card-params">${s.velocity.toFixed(0)}km/h · ${s.angle.toFixed(1)}°<br>`+
+      `off ${s.offset.toFixed(0)}% · d ${s.distance.toFixed(2)}m</div>`;
+    card.addEventListener('click',()=>selectPreset(sid,card));
+    if(s.type==='train')trainGrid.appendChild(card);
+    else valGrid.appendChild(card);
+  }
+}
+
+function selectPreset(sid,cardEl){
+  document.querySelectorAll('.preset-card').forEach(c=>c.classList.remove('selected'));
+  cardEl.classList.add('selected');
+  document.getElementById('scenario-select').value=sid;
+  const s=scenarios[sid];
+  document.getElementById('c1').value=s.c1;
+  document.getElementById('c2').value=s.c2;
+  document.getElementById('c3').value=s.c3;
+  document.getElementById('c4').value=s.c4;
+  document.getElementById('btn-predict').disabled=false;
+  document.getElementById('btn-predict').textContent='Run Prediction';
+  // Auto-run prediction on card click
+  runPrediction();
+}
+
+window.switchTab=function(tab){
+  document.querySelectorAll('.preset-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  document.querySelectorAll('.preset-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('preset-'+tab).classList.add('active');
+};
+
+// ── Prediction ──
+async function runPrediction(){
+  const sid=document.getElementById('scenario-select').value;
+  if(!sid||!scenarios[sid])return;
+
+  const s=scenarios[sid];
+  const c1=s.c1, c2=s.c2, c3=s.c3, c4=s.c4;
+
+  showLoading('Running inference...');
+  document.getElementById('btn-predict').disabled=true;
+  try{
+    const t0=performance.now();
+
+    // Load barrier
+    try{
+      const barResp=await fetch(`data/barrier/${sid}.json`);
+      if(barResp.ok){
+        const bd=await barResp.json();
+        createWallFromParams(bd);
+      }
+    }catch(e){console.warn('Barrier load failed',e);}
+
+    // Run prediction (static precomputed file, gzipped)
+    const buf=await fetchGz(`data/predict/${sid}.bin.gz`);
+    const elapsed=((performance.now()-t0)/1000).toFixed(2);
+
+    // Header: T(u32), V(u32), c1-c4(f32x4), has_error(u32), N_gt(u32)
+    const hdr=new DataView(buf);
+    const T=hdr.getUint32(0,true), V=hdr.getUint32(4,true);
+    const conditions=[hdr.getFloat32(8,true),hdr.getFloat32(12,true),hdr.getFloat32(16,true),hdr.getFloat32(20,true)];
+    const hasError=hdr.getUint32(24,true), N_gt=hdr.getUint32(28,true);
+    const headerBytes=32;
+
+    const chunk=T*V*3;
+    const all=new Float32Array(buf,headerBytes);
+    predictionData={
+      rigidFlat:all.subarray(0,chunk),
+      deformFlat:all.subarray(chunk,chunk*2),
+      combinedFlat:all.subarray(chunk*2,chunk*3),
+      T,V,conditions,
+      maxDeform:0, maxError:0,
+      errorFlat:null, N_gt:0,
+    };
+
+    // Pre-compute fixed max deform across all frames
+    let maxDef=0;
+    for(let i=0;i<chunk;i+=3){
+      const m=Math.sqrt(all[chunk+i]**2+all[chunk+i+1]**2+all[chunk+i+2]**2);
+      if(m>maxDef)maxDef=m;
+    }
+    predictionData.maxDeform=maxDef;
+
+    // Server-computed error field (per GT node, not per STL vertex)
+    if(hasError && N_gt>0){
+      const errStart=chunk*3;
+      predictionData.errorFlat=all.subarray(errStart, errStart+T*N_gt);
+      predictionData.N_gt=N_gt;
+      let maxErr=0;
+      for(let i=0;i<T*N_gt;i++) if(predictionData.errorFlat[i]>maxErr) maxErr=predictionData.errorFlat[i];
+      predictionData.maxError=maxErr;
+    }
+
+    currentFrame=0;
+    document.getElementById('timestep-slider').value=0;
+    updateTimestepDisplay();
+    updateMeshFrame(0);
+
+    const errStr=hasError?` | <span class="hl">Error field ready</span>`:'';
+    const sInfo=scenarios[sid];
+    const condStr=sInfo?` | ${sInfo.velocity.toFixed(0)}km/h, ${sInfo.angle.toFixed(1)}°, off ${sInfo.offset.toFixed(0)}%, d ${sInfo.distance.toFixed(2)}m`:'';
+    updateStatus('');
+    isPlaying=true;updatePlayBtn();
+  }catch(e){
+    updateStatus('Error: '+e.message);
+  }finally{
+    hideLoading();
+    document.getElementById('btn-predict').disabled=false;
+  }
+}
+
+// ── Frame Update ──
+function updateMeshFrame(frame){
+  if(!predictionData||!meshData)return;
+  const{rigidFlat,deformFlat,combinedFlat,V}=predictionData;
+  const vertices=meshData.vertices, faces=meshData.faces;
+  const off=frame*V*3;
+
+  // Choose display positions
+  let dFlat;
+  const isDeformOnly=(displayMode==='deform');
+  if(displayMode==='rigid') dFlat=rigidFlat;
+  else if(displayMode==='combined') dFlat=combinedFlat;
+  // deform-only: initial + deformation
+
+  const posA=vehicleMesh.geometry.getAttribute('position');
+  const colA=vehicleMesh.geometry.getAttribute('color');
+
+  // Compute field values per vertex
+  const fieldVal=new Float32Array(V);
+  // -1 means "no data" (for unmapped error vertices)
+  const fieldHasData=new Uint8Array(V);
+  let maxField=0;
+
+  // Fixed vmin/vmax: deform 0~0.4, error 0~0.6
+  const FIELD_MAX_DEFORM=0.4, FIELD_MAX_ERROR=0.6;
+
+  if(fieldMode==='deform'){
+    maxField=FIELD_MAX_DEFORM;
+    for(let i=0;i<V;i++){
+      const o=off+i*3;
+      fieldVal[i]=Math.sqrt(deformFlat[o]**2+deformFlat[o+1]**2+deformFlat[o+2]**2);
+      fieldHasData[i]=1;
+    }
+  } else if(fieldMode==='error' && predictionData.errorFlat){
+    maxField=FIELD_MAX_ERROR;
+    const n2s=meshData.node_to_stl;
+    const N_gt=predictionData.N_gt;
+    const errOff=frame*N_gt;
+    const errFlat=predictionData.errorFlat;
+
+    // Map GT node errors to STL vertices
+    for(let ni=0;ni<N_gt;ni++){
+      const si=n2s[ni];
+      fieldVal[si]=errFlat[errOff+ni];
+      fieldHasData[si]=1;
+    }
+    // Propagate to unmapped STL vertices (nearest neighbor)
+    if(!predictionData._errorPropMap){
+      const mappedSet=new Set(n2s);
+      const propMap=new Int32Array(V);
+      for(let i=0;i<V;i++){
+        if(mappedSet.has(i)){propMap[i]=i;continue;}
+        let bestD=Infinity,bestJ=-1;
+        const vx=vertices[i][0],vy=vertices[i][1],vz=vertices[i][2];
+        for(const si2 of n2s){
+          const dx=vertices[si2][0]-vx,dy=vertices[si2][1]-vy,dz=vertices[si2][2]-vz;
+          const d2=dx*dx+dy*dy+dz*dz;
+          if(d2<bestD){bestD=d2;bestJ=si2;}
+        }
+        propMap[i]=bestJ;
+      }
+      predictionData._errorPropMap=propMap;
+    }
+    for(let i=0;i<V;i++){
+      if(!fieldHasData[i]){
+        fieldVal[i]=fieldVal[predictionData._errorPropMap[i]];
+        fieldHasData[i]=1;
+      }
+    }
+  }
+
+  // Colormaps: viridis for error, Extended Cool to Warm (ParaView) for deformation
+  const viridisStops=[
+    [0.00, 0.267,0.004,0.329], [0.25, 0.282,0.140,0.458], [0.50, 0.127,0.566,0.551],
+    [0.75, 0.544,0.774,0.248], [1.00, 0.993,0.906,0.144]
+  ];
+  // ParaView "Extended Cool to Warm" — dark blue → blue → light blue → gray → orange → red → dark red
+  const extCoolWarmStops=[
+    [0.000, 0.000,0.000,0.349], [0.167, 0.102,0.298,0.757], [0.333, 0.400,0.600,0.886],
+    [0.500, 0.878,0.878,0.878], [0.667, 0.886,0.529,0.341], [0.833, 0.706,0.016,0.149],
+    [1.000, 0.349,0.000,0.094]
+  ];
+  function sampleCmap(stops,t,out){
+    t=Math.max(0,Math.min(1,t));
+    for(let i=0;i<stops.length-1;i++){
+      if(t<=stops[i+1][0]){
+        const f=(t-stops[i][0])/(stops[i+1][0]-stops[i][0]);
+        out.r=stops[i][1]+(stops[i+1][1]-stops[i][1])*f;
+        out.g=stops[i][2]+(stops[i+1][2]-stops[i][2])*f;
+        out.b=stops[i][3]+(stops[i+1][3]-stops[i][3])*f;
+        return;
+      }
+    }
+    const last=stops[stops.length-1];
+    out.r=last[1];out.g=last[2];out.b=last[3];
+  }
+  const cmapStops=fieldMode==='error'?viridisStops:extCoolWarmStops;
+
+  const modeCol={rigid:new THREE.Color(0x3b82f6),deform:new THREE.Color(0xf59e0b),combined:new THREE.Color(0x10b981)};
+  const baseCol=modeCol[displayMode];
+  const tmp=new THREE.Color();
+  // RigidNet mode: always solid color, no field overlay
+  const hasField=(displayMode!=='rigid')&&(fieldMode!=='none')&&(maxField>0.001)&&(fieldMode!=='error'||predictionData.errorFlat);
+
+  for(let i=0;i<faces.length;i++)for(let j=0;j<3;j++){
+    const vi=faces[i][j], idx=i*9+j*3, vo=off+vi*3;
+
+    if(isDeformOnly){
+      posA.array[idx]=vertices[vi][0]+deformFlat[vo];
+      posA.array[idx+1]=vertices[vi][2]+deformFlat[vo+2];
+      posA.array[idx+2]=vertices[vi][1]+deformFlat[vo+1];
+    }else{
+      posA.array[idx]=dFlat[vo];
+      posA.array[idx+1]=dFlat[vo+2];
+      posA.array[idx+2]=dFlat[vo+1];
+    }
+
+    if(hasField){
+      const t=Math.min(fieldVal[vi]/maxField,1.0);
+      sampleCmap(cmapStops,t,tmp);
+    }else{
+      tmp.copy(baseCol);
+    }
+    colA.array[idx]=tmp.r;colA.array[idx+1]=tmp.g;colA.array[idx+2]=tmp.b;
+  }
+
+  posA.needsUpdate=true;colA.needsUpdate=true;
+  vehicleMesh.geometry.computeVertexNormals();
+  if(vehicleWireframe&&vehicleWireframe.visible){
+    const wp=vehicleWireframe.geometry.getAttribute('position');
+    wp.array.set(posA.array);wp.needsUpdate=true;
+  }
+
+  // Colorbar with fixed ranges and proper colormaps
+  const cb=document.getElementById('colorbar');
+  if(hasField){
+    cb.classList.remove('hidden');
+    const isErr=fieldMode==='error';
+    const fmax=isErr?FIELD_MAX_ERROR:FIELD_MAX_DEFORM;
+    document.getElementById('cb-title').textContent=isErr?'RMSE (m)':'Deformation Magnitude (m)';
+    document.getElementById('cb-bar').style.background=isErr
+      ?'linear-gradient(to right,#440154,#31688e,#35b779,#90d743,#fde725)'  // viridis
+      :'linear-gradient(to right,#000058,#1a4bc1,#6699e1,#dfdfdf,#e18656,#b40425,#580017)'; // Ext Cool to Warm
+    document.getElementById('cb-mid').textContent=(fmax*0.5).toFixed(2);
+    document.getElementById('cb-max').textContent=fmax.toFixed(2);
+  }else cb.classList.add('hidden');
+
+  updateHUD(frame,maxField);
+}
+
+function updateHUD(frame,maxField){
+  if(!predictionData){document.getElementById('hud').innerHTML='';return;}
+  const c=predictionData.conditions;
+  document.getElementById('hud').innerHTML=
+    `<span class="v">t = ${((frame+1)*0.004).toFixed(3)} s</span><br>`+
+    `v = <span class="v">${n2p('c1',c[0]).toFixed(1)}</span> km/h &nbsp; `+
+    `θ = <span class="v">${n2p('c2',c[1]).toFixed(1)}</span>° &nbsp; `+
+    `offset = <span class="v">${n2p('c3',c[2]).toFixed(1)}</span>% &nbsp; `+
+    `d = <span class="v">${n2p('c4',c[3]).toFixed(2)}</span> m`;
+}
+
+// ── Animation ──
+function animate(time){
+  requestAnimationFrame(animate);
+  if(isPlaying&&predictionData){
+    if(time-lastFrameTime>=1000/(30*animSpeed)){
+      lastFrameTime=time;currentFrame++;
+      if(currentFrame>=100){if(loopAnim)currentFrame=0;else{currentFrame=99;isPlaying=false;updatePlayBtn();}}
+      document.getElementById('timestep-slider').value=currentFrame;
+      updateTimestepDisplay();updateMeshFrame(currentFrame);
+    }
+  }
+  controls.update();renderer.render(scene,camera);
+}
+
+function updateTimestepDisplay(){
+  const t_sec=((currentFrame+1)*0.004).toFixed(3);
+  document.getElementById('timestep-display').textContent=t_sec+' s';
+}
+function updatePlayBtn(){
+  document.getElementById('icon-play').style.display=isPlaying?'none':'block';
+  document.getElementById('icon-pause').style.display=isPlaying?'block':'none';
+}
+function showLoading(m){document.getElementById('loading-text').textContent=m;document.getElementById('loading-overlay').classList.remove('hidden');}
+function hideLoading(){document.getElementById('loading-overlay').classList.add('hidden');}
+function updateStatus(h){document.getElementById('status').innerHTML=h;}
+
+// ── Toggles ──
+window.setMode=m=>{
+  displayMode=m;
+  ['rigid','deform','combined'].forEach(x=>document.getElementById('toggle-'+x).classList.toggle('active',x===m));
+  if(predictionData)updateMeshFrame(currentFrame);
+};
+window.setField=f=>{
+  fieldMode=f;
+  document.getElementById('toggle-deform-field').classList.toggle('active',f==='deform');
+  document.getElementById('toggle-error-field').classList.toggle('active',f==='error');
+  document.getElementById('toggle-no-field').classList.toggle('active',f==='none');
+  if(predictionData)updateMeshFrame(currentFrame);
+};
+window.toggleWall=()=>{showWall=!showWall;if(wallMesh)wallMesh.visible=showWall;document.getElementById('toggle-wall').classList.toggle('active',showWall);};
+window.toggleWireframe=()=>{showWireframe=!showWireframe;if(vehicleWireframe)vehicleWireframe.visible=showWireframe;document.getElementById('toggle-wireframe').classList.toggle('active',showWireframe);};
+
+// ── Listeners ──
+function setup(){
+  document.getElementById('btn-predict').addEventListener('click',runPrediction);
+  document.getElementById('btn-play').addEventListener('click',()=>{if(predictionData){isPlaying=!isPlaying;updatePlayBtn();}});
+  document.getElementById('btn-reset').addEventListener('click',()=>{currentFrame=0;isPlaying=false;updatePlayBtn();document.getElementById('timestep-slider').value=0;updateTimestepDisplay();if(predictionData)updateMeshFrame(0);});
+  document.getElementById('timestep-slider').addEventListener('input',e=>{currentFrame=parseInt(e.target.value);updateTimestepDisplay();if(predictionData)updateMeshFrame(currentFrame);});
+  document.getElementById('speed-select').addEventListener('change',e=>{animSpeed=parseFloat(e.target.value);});
+  document.getElementById('loop-toggle').addEventListener('change',e=>{loopAnim=e.target.checked;});
+  document.getElementById('wall-opacity').addEventListener('input',e=>{
+    const v=parseFloat(e.target.value);document.getElementById('wall-opacity-val').textContent=v.toFixed(2);
+    if(wallMesh)wallMesh.material.opacity=v;
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+    if(e.key===' '){e.preventDefault();if(predictionData){isPlaying=!isPlaying;updatePlayBtn();}}
+    else if(e.key==='ArrowRight'&&predictionData){currentFrame=Math.min(currentFrame+1,99);document.getElementById('timestep-slider').value=currentFrame;updateTimestepDisplay();updateMeshFrame(currentFrame);}
+    else if(e.key==='ArrowLeft'&&predictionData){currentFrame=Math.max(currentFrame-1,0);document.getElementById('timestep-slider').value=currentFrame;updateTimestepDisplay();updateMeshFrame(currentFrame);}
+    else if(e.key==='1')window.setMode('rigid');
+    else if(e.key==='2')window.setMode('deform');
+    else if(e.key==='3')window.setMode('combined');
+  });
+}
+
+// ── Boot ──
+init();setup();
+loadMesh().then(()=>loadScenarios().then(()=>{
+  // Auto-load a default scenario (val_7: mid-range conditions)
+  const defaultSid='val_7';
+  const card=document.querySelector(`.preset-card[data-sid="${defaultSid}"]`);
+  if(card) selectPreset(defaultSid,card);
+}));
+</script>
+</body>
+</html>

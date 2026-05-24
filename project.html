@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PKG21FFBDT"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-PKG21FFBDT');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rigid-Deformation Decomposition AI Framework</title>
+<meta name="description" content="A hierarchical deep learning framework for real-time 3D prediction of vehicle crash dynamics. RigidNet + DeformationNet decomposition with interactive demo.">
+<meta property="og:title" content="Rigid-Deformation Decomposition AI Framework for Vehicle Collision Dynamics">
+<meta property="og:description" content="Real-time 3D crash prediction via hierarchical decomposition. 17.2% lower error than unified baselines. Interactive demo included.">
+<meta property="og:image" content="https://sanghyuk-kim.me/static/figures/figure_2.jpg">
+<meta property="og:type" content="website">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--max:860px;--accent:#2563eb;--accent2:#0891b2;--bg:#fff;--text:#1e293b;--text2:#64748b;--border:#e2e8f0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.hero{padding:72px 24px 48px;text-align:center;background:linear-gradient(180deg,#f8fafc 0%,#fff 100%);border-bottom:1px solid var(--border)}
+.hero h1{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:-0.03em;line-height:1.2;max-width:var(--max);margin:0 auto 14px}
+.hero h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero .subtitle{font-size:17px;color:var(--text2);max-width:620px;margin:0 auto 20px;line-height:1.6}
+.authors{font-size:14px;color:var(--text2);margin-bottom:6px}
+.authors b{color:var(--text);font-weight:600}
+.affiliations{font-size:12px;color:var(--text2);margin-bottom:20px}
+.venue{font-size:14px;color:var(--text2);margin-bottom:20px}
+.venue b{color:var(--text)}
+.btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:600;border:1px solid var(--border);transition:all .15s;cursor:pointer;text-decoration:none!important}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#1d4ed8}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.section{padding:56px 24px;max-width:var(--max);margin:0 auto}
+.section-alt{background:#f8fafc;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.section h2{font-size:26px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px}
+.section .lead{font-size:15px;color:var(--text2);margin-bottom:28px;max-width:640px}
+.section h3{font-size:17px;font-weight:700;margin-bottom:10px;margin-top:28px}
+
+.demo-section{background:#0f172a;border-top:none;border-bottom:none}
+.demo-section .section{max-width:1100px;padding:48px 24px}
+.demo-section h2{color:#fff}
+.demo-section .lead{color:#94a3b8;max-width:none}
+.demo-frame{width:100%;height:640px;border:1px solid #334155;border-radius:12px;overflow:hidden;background:#1e293b}
+.demo-frame iframe{width:100%;height:100%;border:none}
+.demo-fallback{text-align:center;padding:16px;color:#94a3b8;font-size:13px}
+.demo-fallback a{color:#60a5fa}
+
+.contrib-list{display:flex;flex-direction:column;gap:14px;margin-bottom:0}
+.contrib{display:flex;gap:14px;padding:18px 20px;border:1px solid var(--border);border-radius:10px;background:#fff}
+.contrib-icon{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;margin-top:2px}
+.contrib h4{font-size:14px;font-weight:700;margin-bottom:3px}
+.contrib p{font-size:13px;color:var(--text2);line-height:1.5;margin:0}
+.contrib b{color:var(--accent)}
+
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+@media(max-width:640px){.steps{grid-template-columns:1fr}}
+.step{padding:20px;border:1px solid var(--border);border-radius:10px;background:#fff}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-bottom:10px}
+.step h4{font-size:14px;font-weight:700;margin-bottom:6px}
+.step p{font-size:13px;color:var(--text2);line-height:1.5}
+
+.comp-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px}
+.comp-table th{text-align:left;padding:8px 14px;border-bottom:2px solid var(--border);font-size:12px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.comp-table td{padding:8px 14px;border-bottom:1px solid var(--border)}
+.comp-table tr.highlight{background:#eff6ff;font-weight:600}
+.comp-table tr.highlight td{color:var(--accent)}
+
+.paper-fig{margin:24px 0;text-align:center}
+.paper-fig img{max-width:100%;height:auto;border-radius:6px;border:1px solid var(--border)}
+.paper-fig figcaption{font-size:12px;color:var(--text2);margin-top:8px;line-height:1.5;max-width:700px;margin-left:auto;margin-right:auto;text-align:left}
+.fig-row{display:flex;gap:10px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.paper-fig-sm{flex:1;min-width:180px;max-width:260px;text-align:center}
+.paper-fig-sm img{width:100%;border-radius:5px;border:1px solid var(--border)}
+.paper-fig-sm figcaption{font-size:11px;color:var(--text2);margin-top:4px}
+
+footer{padding:32px 24px;text-align:center;border-top:1px solid var(--border);font-size:12px;color:var(--text2)}
+footer a{color:var(--text2)}
+
+@media(max-width:640px){
+  .hero{padding:48px 16px 32px}
+  .hero h1{font-size:24px}
+  .hero .subtitle{font-size:15px}
+  .section{padding:36px 16px}
+  .demo-section .section{padding:32px 16px}
+  .demo-frame{height:400px}
+  .fig-row{flex-direction:column;align-items:center}
+  .paper-fig-sm{max-width:100%}
+  .contrib{flex-direction:column;gap:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<section class="hero">
+  <h1>
+    <span>Rigid-Deformation Decomposition</span><br>
+    AI Framework for 3D Vehicle Collision Dynamics
+  </h1>
+  <div class="authors">
+    <b><a href="https://kim-sanghyuk.github.io/about/" target="_blank" style="color:inherit">Sanghyuk Kim</a></b><sup>a</sup>, Minsik Seo<sup>b</sup>, Sunwoong Yang<sup>c,d,*</sup>, <b>Namwoo Kang</b><sup>b,c,**</sup>
+  </div>
+  <div class="affiliations">
+    <sup>a</sup>Dept. of Mechanical Engineering, KAIST &nbsp;
+    <sup>b</sup>Narnia Labs &nbsp;
+    <sup>c</sup>Cho Chun Shik Graduate School of Mobility, KAIST &nbsp;
+    <sup>d</sup>Dept. of Mechanical Engineering, Hanyang University
+  </div>
+  <div class="venue"><b><a href="https://www.sciencedirect.com/journal/advanced-engineering-informatics" target="_blank" style="color:inherit;text-decoration:underline">Advanced Engineering Informatics</a></b> (2026)</div>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="#demo">Try Live Demo</a>
+    <a class="btn" href="https://doi.org/10.1016/j.aei.2026.104749" target="_blank" rel="noopener">Paper</a>
+    <a class="btn" href="#method">How It Works</a>
+    <a class="btn" href="#results">Results</a>
+  </div>
+  <p class="subtitle">
+    A hierarchical deep learning framework that decouples global rigid-body motion from local structural deformation, enabling real-time 3D spatio-temporal prediction of full-scale vehicle crash dynamics.
+  </p>
+</section>
+
+<!-- Demo — first thing after hero -->
+<section class="demo-section" id="demo">
+<div class="section">
+  <h2>Interactive Demo</h2>
+  <p class="lead">Select a collision scenario and watch the framework predict the full 3D crash dynamics in real time.</p>
+  <div class="demo-frame">
+    <iframe src="index.html" title="Vehicle Collision Dynamics Demo" loading="lazy"></iframe>
+  </div>
+  <div class="demo-fallback">
+    Not loading? <a href="index.html" target="_blank">Open demo in a new tab &rarr;</a>
+  </div>
+</div>
+</section>
+
+<!-- Contributions -->
+<section class="section">
+  <h2>Key Contributions</h2>
+  <div class="contrib-list">
+    <div class="contrib">
+      <div class="contrib-icon">1</div>
+      <div>
+        <h4>Multi-scale decomposition overcomes spectral bias</h4>
+        <p><i>RigidNet</i> captures low-frequency global motion; <i>DeformationNet</i> resolves high-frequency structural buckling &mdash; addressing the spectral bias that causes single-network architectures to smooth over critical failure modes.</p>
+      </div>
+    </div>
+    <div class="contrib">
+      <div class="contrib-icon">2</div>
+      <div>
+        <h4>Frozen-anchor training ensures kinematic stability</h4>
+        <p>A sequential training strategy freezes <i>RigidNet</i> as a kinematic anchor, yielding <b>17.2%</b> lower total error than the best unified baseline and <b>29.8%</b> lower rigid-body error than joint training.</p>
+      </div>
+    </div>
+    <div class="contrib">
+      <div class="contrib-icon">3</div>
+      <div>
+        <h4>Physically consistent and validated against oracle</h4>
+        <p>Recovers <b>92%</b> directional correlation and <b>96%</b> deformation localization accuracy vs. oracle, with <b>1.8%</b> peak frontal intrusion error.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Challenge + Method combined -->
+<div class="section-alt">
+<section class="section" id="method">
+  <h2>Why Decompose?</h2>
+  <p class="lead">Collision behavior consists of two coupled components: <b>rigid-body motion</b>, which governs post-crash vehicle trajectory and secondary accident risk, and <b>structural deformation</b>, which captures crush, intrusion, and occupant safety-related damage. Standard single networks cannot separate these entangled scales.</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num" style="background:#0369a1">G</div>
+      <h4>Global rigid-body motion</h4>
+      <p>Low-frequency translation and rotation driven by inertia. Smooth trajectory over the full 0.4 s collision.</p>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:#92400e">L</div>
+      <h4>Local structural deformation</h4>
+      <p>High-frequency buckling and plastic hinging in the frontal region. Transient peaks within milliseconds of impact.</p>
+    </div>
+  </div>
+  <p style="margin-top:16px;font-size:14px">Standard neural networks exhibit <b>spectral bias</b> toward low-frequency components, plateauing at ~2.0&times;10<sup>-3</sup> MSE regardless of architecture. Our decomposition breaks through this ceiling.</p>
+
+  <h2 style="margin-top:48px">Proposed Framework</h2>
+  <figure class="paper-fig">
+    <img src="static/figures/figure_2.jpg" alt="Framework overview">
+    <figcaption><i>RigidNet</i> (3-layer MLP) predicts global rigid-body motion. <i>DeformationNet</i> (6-layer MLP) predicts residual deformation. Stage 1 trains <i>RigidNet</i>; Stage 2 freezes it as a kinematic anchor and trains <i>DeformationNet</i>. Total: ~404K parameters, ~20 min training, 8 ms inference. Collision scenarios are parameterized by velocity (40&ndash;80 km/h), angle (0&ndash;45&deg;), offset ratio (5&ndash;100%), and standoff distance (0.1&ndash;2.0 m).</figcaption>
+  </figure>
+</section>
+</div>
+
+<!-- Results -->
+<section class="section" id="results">
+  <h2>Results</h2>
+
+  <h3>Baseline Comparison (~400K params each)</h3>
+  <table class="comp-table">
+    <tr><th>Model</th><th>Architecture</th><th>Val MSE (&times;10<sup>-3</sup>)</th></tr>
+    <tr><td>DeepONet</td><td>Unified (Operator)</td><td>3.22</td></tr>
+    <tr><td>Coupled MLP</td><td>Unified (MLP)</td><td>2.04</td></tr>
+    <tr><td>Transolver</td><td>Unified (Transformer)</td><td>1.92 &pm; 0.07</td></tr>
+    <tr class="highlight"><td><b>Proposed (Ours)</b></td><td><b>Decomposed</b></td><td><b>1.69 &pm; 0.02</b></td></tr>
+  </table>
+
+  <h3>Optimization Landscape</h3>
+  <p>Decomposition transforms the loss surface from sharp, isolated minima into a broad flat basin.</p>
+  <figure class="paper-fig">
+    <img src="static/figures/figure_11.png" alt="2D loss landscape comparison">
+    <figcaption>The unified model converges to a sharp minimum with large train-validation gap. The proposed decomposition forms a flat basin matching the oracle's landscape.</figcaption>
+  </figure>
+
+  <figure class="paper-fig" style="margin-top:16px">
+    <img src="static/figures/figure_12.png" alt="1D loss interpolation">
+    <figcaption>1D loss interpolation between independently trained solutions. The unified model (a) shows high-loss barriers between minima; the proposed (b) and oracle (c) models form smooth, connected basins.</figcaption>
+  </figure>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p>
+    Sanghyuk Kim, Minsik Seo, Sunwoong Yang, Namwoo Kang &middot; KAIST &middot; Narnia Labs<br>
+    <a href="mailto:sunwoongy@hanyang.ac.kr">sunwoongy@hanyang.ac.kr</a> &middot; <a href="mailto:nwkang@kaist.ac.kr">nwkang@kaist.ac.kr</a>
+  </p>
+</footer>
+
+</body>
+</html>
